@@ -1,0 +1,99 @@
+# Ubuntu 主机 Agent 配置模板（支持 Frappe bench start / systemd / supervisor / docker）
+# 复制为 configs/agent-ubuntu.yaml 后按需修改
+node_id: "ubuntu-node-01"
+name: "Ubuntu 服务节点 01"
+server_url: "ws://192.168.1.10:8787/ws/agent"
+token: "change-me-token"
+ip: "192.168.1.20"
+tags:
+  - "Ubuntu"
+  - "Frappe"
+log_dir: "logs"
+heartbeat_interval_sec: 3
+
+services:
+  # 方式 A：systemd 服务化部署（推荐，支持网页端启停/重启）
+  - id: "frappe-web"
+    name: "Frappe Web (:8000)"
+    kind: "external"
+    group: "Frappe 核心"
+    description: "经 Nginx (:80) 检查 /api/method/ping"
+    auto_start: false
+    auto_restart: false
+    health_check:
+      type: "http"
+      target: "http://127.0.0.1/api/method/ping"
+      interval_sec: 15
+      timeout_sec: 4
+      expected_status: 200
+    external:
+      driver: "systemd"
+      target: "frappe-web.service"
+      start_cmd: ""
+      stop_cmd: ""
+      restart_cmd: ""
+      log_files:
+        - "/home/frappe/frappe-bench/logs/web.log"
+        - "/home/frappe/frappe-bench/logs/frappe.log"
+
+  # 方式 B：bench start / honcho 开发模式可改为 process_match 旁路观测
+  - id: "frappe-socketio"
+    name: "Frappe SocketIO (:9000)"
+    kind: "external"
+    group: "Frappe 核心"
+    description: "Frappe 实时通信服务"
+    auto_start: false
+    auto_restart: false
+    health_check:
+      type: "tcp"
+      target: "127.0.0.1:9000"
+      interval_sec: 15
+      timeout_sec: 3
+      expected_status: 200
+    external:
+      driver: "process_match"
+      target: "apps/frappe/socketio.js"
+      start_cmd: ""
+      stop_cmd: ""
+      restart_cmd: ""
+      log_files: []
+
+  - id: "mariadb"
+    name: "MariaDB (:3306)"
+    kind: "external"
+    group: "基础中间件"
+    auto_start: false
+    auto_restart: false
+    health_check:
+      type: "tcp"
+      target: "127.0.0.1:3306"
+      interval_sec: 15
+      timeout_sec: 3
+      expected_status: 200
+    external:
+      driver: "systemd"
+      target: "mariadb.service"
+      start_cmd: ""
+      stop_cmd: ""
+      restart_cmd: ""
+      log_files: []
+
+  - id: "nginx"
+    name: "Nginx (:80)"
+    kind: "external"
+    group: "基础中间件"
+    auto_start: false
+    auto_restart: false
+    health_check:
+      type: "tcp"
+      target: "127.0.0.1:80"
+      interval_sec: 15
+      timeout_sec: 3
+      expected_status: 200
+    external:
+      driver: "systemd"
+      target: "nginx.service"
+      start_cmd: ""
+      stop_cmd: ""
+      restart_cmd: ""
+      log_files: []

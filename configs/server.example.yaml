@@ -1,0 +1,25 @@
+# PulseDeck 中心端配置模板
+# 复制为 configs/server.yaml 后按需修改
+host: "0.0.0.0"
+port: 8787
+# Agent 连接校验口令（请修改为自定义随机字符串，各节点 agent.yaml 保持一致）
+token: "change-me-token"
+db_path: "data/monitor.db"
+web_dist_dir: "web/dist"
+heartbeat_timeout_sec: 20
+event_retention_days: 30
+
+# 告警预留出口（默认关闭，填好 URL 并设 enabled: true 即可推送）
+alert_webhooks:
+  - id: "default-webhook"
+    name: "通用 Webhook 通道"
+    type: "webhook"
+    enabled: false
+    url: ""
+    events:
+      - "node.offline"
+      - "service.crashed"
+      - "service.crash_loop"
+      - "health.failed"
+      - "job.failed"
+      - "rpa.failed"
